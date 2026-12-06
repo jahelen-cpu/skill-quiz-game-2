@@ -55,7 +55,7 @@ button { font-family: inherit; }
   place-items: center;
 }
 
-.field-environment { left: 7.0%; width: 29.1%; }
+.field-news { left: 7.0%; width: 29.1%; }
 .field-science { left: 35.9%; width: 29.1%; }
 .field-school { left: 64.8%; width: 28.2%; }
 
@@ -72,7 +72,7 @@ button { font-family: inherit; }
   z-index: 10;
 }
 
-.field-environment-numbers { left: 3.2%; width: 29.2%; }
+.field-news-numbers { left: 3.2%; width: 29.2%; }
 .field-science-numbers { left: 35.2%; width: 29.2%; }
 .field-school-numbers { left: 67.2%; width: 29.2%; }
 

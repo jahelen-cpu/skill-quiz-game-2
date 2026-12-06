@@ -1,6 +1,6 @@
 // 문제 엑셀 파일 내려받기·불러오기
 // 엑셀 형식: 분야 | 번호 | 난이도 | 문제 | 보기1 | 보기2 | 보기3 | 보기4 | 정답 | 힌트
-// - 분야: 환경 / 과학 / 학교 (예전 파일의 '미션' 열도 인식)
+// - 분야: 시사상식 / 과학 / 학교 (예전 파일의 '미션' 열도 인식)
 // - 정답: 보기와 같은 글자, 또는 보기 번호(1~4)
 // - 난이도 열은 참고용이며 불러올 때는 무시 (난이도는 번호로 정해짐)
 
@@ -66,7 +66,7 @@ export function parseRows(rows, fields) {
   ].filter(Boolean)
   if (missing.length) return { errors: [`제목 줄에 ${missing.join(', ')} 열이 없어요.`] }
 
-  const byName = Object.fromEntries(fields.map((field) => [field.name, field]))
+  const byName = Object.fromEntries(fields.flatMap((field) => [field.name, ...(field.aliases || [])].map((name) => [name, field])))
   const result = Object.fromEntries(fields.map((field) => [field.id, []]))
   const counters = Object.fromEntries(fields.map((field) => [field.id, 0]))
   const failed = Object.fromEntries(fields.map((field) => [field.id, new Set()]))

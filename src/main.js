@@ -139,7 +139,7 @@ function scoreLogHtml() {
 const skillCards = [
   { name: '부활', img: 'skill-revive.webp' },
   { name: '흡수', img: 'skill-absorb.webp' },
-  { name: '힐러', img: 'skill-healer.webp' },
+  { name: '저격', img: 'skill-sniper.webp' },
   { name: '충격파', img: 'skill-shockwave.webp' },
   { name: '폭주', img: 'skill-rampage.webp' },
   { name: '현자의 속삭임', img: 'skill-sage.webp' },
@@ -386,14 +386,15 @@ function renderSelection() {
               <div class="team-title"><b>${index + 1}조${answeredTeams.has(index) ? ' <i>✓ 풀이 완료</i>' : ''}</b><strong>${scores[index]}점</strong></div>
               <label>스킬
                 <select class="team-skill" data-team="${index}">
-                  ${['선택 안함','부활','흡수','힐러','충격파','폭주','현자의 속삭임'].map((skill) => `<option ${teamSkills[index] === skill ? 'selected' : ''}>${skill}</option>`).join('')}
+                  ${['선택 안함','부활','흡수','저격','충격파','폭주','현자의 속삭임'].map((skill) => `<option ${teamSkills[index] === skill ? 'selected' : ''}>${skill}</option>`).join('')}
                 </select>
               </label>
-              ${teamSkills[index] === '흡수' ? `
+              ${['흡수', '저격'].includes(teamSkills[index]) ? `
                 <label>대상
                   <select class="skill-target" data-team="${index}">
                     <option value="" ${skillTargets[index] === '' ? 'selected' : ''}>대상 선택</option>
                     ${Array.from({ length: teamCount }, (_, target) => target).filter((target) => target !== index).map((target) => `<option value="${target}" ${skillTargets[index] === String(target) ? 'selected' : ''}>${target + 1}조</option>`).join('')}
+                    ${teamSkills[index] === '저격' ? `<option value="none" ${skillTargets[index] === 'none' ? 'selected' : ''}>발동 안 함</option>` : ''}
                   </select>
                 </label>` : ''}
             </section>`).join('')}
@@ -551,7 +552,7 @@ let openQuestion = (key) => {
         : answeredTeams.has(team)
           ? `${team + 1}조는 이번 라운드에 이미 문제를 풀었어요. 답할 모둠을 다시 고르세요.`
           : needsTarget(team)
-            ? `${team + 1}조는 ${teamSkills[team]} 스킬의 대상 모둠을 교사용 점수판에서 먼저 고르세요.`
+            ? `${team + 1}조는 ${teamSkills[team]} 스킬의 대상 모둠${teamSkills[team] === '저격' ? '(또는 발동 안 함)' : ''}을 교사용 점수판에서 먼저 고르세요.`
             : ''
       if (warning) {
         notice.textContent = warning
@@ -583,7 +584,7 @@ let openQuestion = (key) => {
       const before = scores[team]
       const level = questionLevel(key)
       if (revived) judgeTeamIndex = team
-      applyTeacherResult(correct ? 'correct' : 'wrong', `${field.name} ${number}번(${level.name})${revived ? ' · 부활' : ''}`)
+      applyTeacherResult(correct ? 'correct' : 'wrong', `${field.name} ${number}번(${level.name})${revived ? ' · 부활' : ''}`, revived)
       if (revived) skillsUsed.add(team)
       undoHistory[undoHistory.length - 1].question = { key, team }
       answeredTeams.add(team)
@@ -669,7 +670,7 @@ function showFinal() {
   document.querySelector('.restart-button').addEventListener('click', openResetDialog)
 }
 
-function applyTeacherResult(result, source = '점수판 버튼') {
+function applyTeacherResult(result, source = '점수판 버튼', revived = false) {
   const team = judgeTeamIndex
   if (result !== 'undo' && team < 0) {
     window.alert('답할 모둠을 먼저 고르세요.')
@@ -707,16 +708,26 @@ function applyTeacherResult(result, source = '점수판 버튼') {
     const base = activeQuestionKey ? questionLevel(activeQuestionKey).points : 10
     const skill = teamSkills[team]
     let gained = skill === '폭주' ? base * 2 : base
+    // 부활로 다시 골라 맞히면 배점에서 2점을 뺀다
+    if (revived) gained -= 2
 
     if (skillsUsed.has(team)) {
       scores[team] += gained
     } else {
-      const target = skillTargets[team] === '' ? -1 : Number(skillTargets[team])
+      // '발동 안 함'(none)이나 빈 값은 대상 없음으로 처리한다
+      const target = /^\d+$/.test(skillTargets[team]) ? Number(skillTargets[team]) : -1
       const hasTarget = target >= 0 && target < teamCount && target !== team
       if (skill === '흡수') {
         if (hasTarget) {
-          scores[target] -= 5
-          gained += 5
+          scores[target] -= 3
+          gained += 3
+        }
+      }
+      if (skill === '저격') {
+        // 저격: 우리 모둠은 2점을 희생하고 대상 모둠은 10점 감점
+        if (hasTarget) {
+          scores[target] -= 10
+          gained -= 2
         }
       }
       if (skill === '충격파') {
@@ -729,13 +740,11 @@ function applyTeacherResult(result, source = '점수판 버튼') {
     }
   } else {
     const skill = teamSkills[team]
-    if (skill === '힐러') {
-      // 힐러 오답은 감점 없음
-    } else if (skill === '폭주' && !skillsUsed.has(team)) {
+    if (skill === '폭주' && !skillsUsed.has(team)) {
       scores[team] -= 10
       skillsUsed.add(team)
     } else {
-      // 흡수·부활을 포함한 일반 오답은 기본 -5점
+      // 흡수·저격·부활을 포함한 일반 오답은 기본 -5점
       scores[team] -= 5
     }
   }
@@ -878,7 +887,7 @@ function resetGame(clearQuestions) {
 }
 
 function needsTarget(team) {
-  return teamSkills[team] === '흡수' &&!skillsUsed.has(team) && skillTargets[team] === ''
+  return ['흡수', '저격'].includes(teamSkills[team]) && !skillsUsed.has(team) && skillTargets[team] === ''
 }
 
 // 교사가 고른 모둠을 지금 문제를 풀 차례로 만든다

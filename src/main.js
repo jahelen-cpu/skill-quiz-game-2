@@ -724,11 +724,8 @@ function applyTeacherResult(result, source = '점수판 버튼', revived = false
         }
       }
       if (skill === '저격') {
-        // 저격: 우리 모둠은 1점을 희생하고 대상 모둠은 6점 감점
-        if (hasTarget) {
-          scores[target] -= 6
-          gained -= 1
-        }
+        // 저격: 대상 모둠 5점 감점 (우리 모둠 감점 없음)
+        if (hasTarget) scores[target] -= 5
       }
       if (skill === '충격파') {
         for (let index = 0; index < teamCount; index += 1) {

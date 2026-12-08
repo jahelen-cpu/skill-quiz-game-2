@@ -394,6 +394,7 @@ function renderSelection() {
                   <select class="skill-target" data-team="${index}">
                     <option value="" ${skillTargets[index] === '' ? 'selected' : ''}>대상 선택</option>
                     ${Array.from({ length: teamCount }, (_, target) => target).filter((target) => target !== index).map((target) => `<option value="${target}" ${skillTargets[index] === String(target) ? 'selected' : ''}>${target + 1}조</option>`).join('')}
+                    ${teamSkills[index] === '저격' ? `<option value="none" ${skillTargets[index] === 'none' ? 'selected' : ''}>발동 안 함</option>` : ''}
                   </select>
                 </label>` : ''}
             </section>`).join('')}
@@ -551,7 +552,7 @@ let openQuestion = (key) => {
         : answeredTeams.has(team)
           ? `${team + 1}조는 이번 라운드에 이미 문제를 풀었어요. 답할 모둠을 다시 고르세요.`
           : needsTarget(team)
-            ? `${team + 1}조는 ${teamSkills[team]} 스킬의 대상 모둠을 교사용 점수판에서 먼저 고르세요.`
+            ? `${team + 1}조는 ${teamSkills[team]} 스킬의 대상 모둠${teamSkills[team] === '저격' ? '(또는 발동 안 함)' : ''}을 교사용 점수판에서 먼저 고르세요.`
             : ''
       if (warning) {
         notice.textContent = warning
@@ -713,7 +714,7 @@ function applyTeacherResult(result, source = '점수판 버튼', revived = false
     if (skillsUsed.has(team)) {
       scores[team] += gained
     } else {
-      // 빈 값은 대상 없음으로 처리한다
+      // '발동 안 함'(none)이나 빈 값은 대상 없음으로 처리한다
       const target = /^\d+$/.test(skillTargets[team]) ? Number(skillTargets[team]) : -1
       const hasTarget = target >= 0 && target < teamCount && target !== team
       if (skill === '흡수') {
